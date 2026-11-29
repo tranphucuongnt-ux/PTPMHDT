@@ -1,0 +1,9 @@
+# Phân tích các vi phạm nguyên lý SOLID trong `ClubManager.cs`
+
+| STT | Vị trí trong `ClubManager.cs` | Nguyên lý vi phạm | Phân tích & Hậu quả |
+| :--- | :--- | :--- | :--- |
+| 1 | `CreateClub` (dòng 25–54) | **SRP** (Single Responsibility) | Một hàm ôm đồm 3 việc: kiểm tra dữ liệu đầu vào, lưu CLB vào danh sách, ghi log ra file và gửi email thông báo. Khi thay đổi cách gửi mail hoặc định dạng log đều phải sửa lại logic tạo CLB. |
+| 2 | `CreateClub` (dòng 39–53) & `PrintClubReport` (dòng 96–107) | **OCP** (Open/Closed) | Dùng chuỗi `if/else` cứng theo đuôi email (`@gmail.com`, `@yahoo.com`) và in trực tiếp ra `Console.WriteLine`. Muốn thêm kênh SMS hoặc xuất báo cáo ra file CSV bắt buộc phải sửa mã nguồn bên trong `ClubManager`. |
+| 3 | `CreateClub` (dòng 36), `AddMemberToClub` (dòng 69), `CreateEvent` (dòng 87), `PrintClubReport` (dòng 104) | **DIP** (Dependency Inversion) | Phụ thuộc trực tiếp vào lớp cụ thể `File.AppendAllText("club-log.txt", ...)` và `Console.WriteLine` thay vì thông qua interface (`IAppLogger`, `INotificationService`, `IClubRepository`). Không thể thay thế bằng mock/stub khi viết Unit Test độc lập. |
+| 4 | Toàn bộ class `ClubManager` (dòng 18–111) | **ISP** (Interface Segregation) & **SRP** | Gom chung quản lý CLB, quản lý thành viên, tạo sự kiện và xuất báo cáo vào một "God class" duy nhất. Các module chỉ cần in báo cáo hoặc tạo sự kiện vẫn bị kéo theo toàn bộ phụ thuộc của việc quản lý thành viên và gửi thông báo. |
+| 5 | `CreateEvent` (dòng 89–90) | **SRP** & **OCP** | Hàm tạo sự kiện tự vòng lặp duyệt danh sách thành viên để gửi thông báo trực tiếp. Nếu muốn bổ sung thông báo qua Log hoặc Push Notification khi có sự kiện mới phải sửa thẳng vào luồng tạo sự kiện. |
