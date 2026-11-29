@@ -21,66 +21,110 @@ public class DomainTests
         Assert.Throws<ArgumentException>(act);
     }
 
-    // TODO (Nhiệm vụ 4): bỏ Skip và viết thân test cho từng trường hợp dưới đây.
-    // Cần ≥ 6 test AAA cho lớp Domain (Club, Event), trong đó có cả trường hợp lỗi.
-
-    [Fact(Skip = "TODO: viết test Club.Create với tên hợp lệ")]
+    [Fact]
     public void Club_Create_WithValidName_ReturnsClub()
     {
         // Arrange
+        var name = "CLB Lập Trình";
+        var description = "Nơi chia sẻ kiến thức phần mềm";
 
         // Act
+        var club = Club.Create(name, description);
 
         // Assert
+        Assert.NotNull(club);
+        Assert.NotEqual(Guid.Empty, club.Id);
+        Assert.Equal(name, club.Name);
+        Assert.Equal(description, club.Description);
     }
 
-    [Fact(Skip = "TODO: viết test Club.Create với tên rỗng hoặc dài hơn 100 ký tự")]
+    [Fact]
     public void Club_Create_WithInvalidName_ThrowsArgumentException()
     {
         // Arrange
+        var emptyName = "   ";
+        var tooLongName = new string('A', Club.MaxNameLength + 1);
 
-        // Act
-
-        // Assert
+        // Act & Assert
+        Assert.Throws<ArgumentException>(() => Club.Create(emptyName, "mô tả"));
+        Assert.Throws<ArgumentException>(() => Club.Create(tooLongName, "mô tả"));
     }
 
-    [Fact(Skip = "TODO: viết test Club.HasRoom ở biên 49 và 50 thành viên")]
+    [Fact]
     public void Club_HasRoom_AtMaxMembers_ReturnsFalse()
     {
         // Arrange
+        var club = Club.Create("CLB Tiếng Anh", "Giao tiếp hàng tuần");
 
         // Act
+        var hasRoomAt49 = club.HasRoom(Club.MaxMembers - 1);
+        var hasRoomAt50 = club.HasRoom(Club.MaxMembers);
 
         // Assert
+        Assert.True(hasRoomAt49);
+        Assert.False(hasRoomAt50);
     }
 
-    [Fact(Skip = "TODO: viết test Event.Register thành viên mới")]
+    [Fact]
     public void Event_Register_NewMember_ReturnsTrue()
     {
         // Arrange
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            ClubId = Guid.NewGuid(),
+            Title = "Workshop SOLID",
+            Date = DateTime.UtcNow.AddDays(3)
+        };
+        var memberId = Guid.NewGuid();
 
         // Act
+        var result = ev.Register(memberId);
 
         // Assert
+        Assert.True(result);
+        Assert.Contains(memberId, ev.RegisteredMemberIds);
     }
 
-    [Fact(Skip = "TODO: viết test Event.Register cùng một thành viên hai lần")]
+    [Fact]
     public void Event_Register_SameMemberTwice_ReturnsFalse()
     {
         // Arrange
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            ClubId = Guid.NewGuid(),
+            Title = "Hackathon 2026",
+            Date = DateTime.UtcNow.AddDays(7)
+        };
+        var memberId = Guid.NewGuid();
+        ev.Register(memberId);
 
         // Act
+        var secondRegisterResult = ev.Register(memberId);
 
         // Assert
+        Assert.False(secondRegisterResult);
+        Assert.Single(ev.RegisteredMemberIds);
     }
 
-    [Fact(Skip = "TODO: viết test Event.CheckIn khi chưa đăng ký")]
+    [Fact]
     public void Event_CheckIn_UnregisteredMember_ThrowsInvalidOperationException()
     {
         // Arrange
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            ClubId = Guid.NewGuid(),
+            Title = "Tech Talk C#",
+            Date = DateTime.UtcNow.AddDays(1)
+        };
+        var unregisteredMemberId = Guid.NewGuid();
 
         // Act
+        var act = () => ev.CheckIn(unregisteredMemberId);
 
         // Assert
+        Assert.Throws<InvalidOperationException>(act);
     }
 }
