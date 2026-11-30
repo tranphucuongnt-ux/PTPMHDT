@@ -28,7 +28,10 @@ builder.Services.AddDbContext<EduHubDbContext>(options =>
 //  IEventRepository -> EfEventRepository, IRegistrationRepository -> EfRegistrationRepository,
 //  IEventReportQuery -> DapperEventReportQuery, ClubService, EventService, GetEventsQueryHandler,
 //  RegisterForEventCommandHandler, GetEventRegistrationsQueryHandler, CancelRegistrationCommandHandler.
-
+builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+builder.Services.AddScoped<IClubRepository, EfClubRepository>();
+builder.Services.AddScoped<IEventRepository, EfEventRepository>();
+builder.Services.AddScoped<IRegistrationRepository, EfRegistrationRepository>();
 var app = builder.Build();
 
 if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
