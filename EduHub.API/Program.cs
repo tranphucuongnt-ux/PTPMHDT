@@ -32,6 +32,9 @@ builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 builder.Services.AddScoped<IClubRepository, EfClubRepository>();
 builder.Services.AddScoped<IEventRepository, EfEventRepository>();
 builder.Services.AddScoped<IRegistrationRepository, EfRegistrationRepository>();
+builder.Services.AddScoped<ClubService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<GetEventsQueryHandler>();
 var app = builder.Build();
 
 if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
