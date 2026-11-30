@@ -8,19 +8,21 @@ public class Event
     public required string Title { get; set; }
     public DateTime Date { get; set; }
 
-    public HashSet<Guid> RegisteredMemberIds { get; } = new();
-    public HashSet<Guid> CheckedInMemberIds { get; } = new();
+    public HashSet<Guid> RegisteredMemberIds { get; set; } = new();
+    public HashSet<Guid> CheckedInMemberIds { get; set; } = new();
 
-    // TODO (Nhiệm vụ 4): đăng ký tham dự; trả về false nếu thành viên đã đăng ký trước đó.
+    // Đăng ký tham dự; trả về false nếu thành viên đã đăng ký trước đó.
     public bool Register(Guid memberId)
     {
-        throw new NotImplementedException();
+        return RegisteredMemberIds.Add(memberId);
     }
 
-    // TODO (Nhiệm vụ 4): chỉ thành viên đã đăng ký mới được check-in,
-    // ngược lại ném InvalidOperationException.
+    // Chỉ thành viên đã đăng ký mới được check-in, ngược lại ném InvalidOperationException.
     public void CheckIn(Guid memberId)
     {
-        throw new NotImplementedException();
+        if (!RegisteredMemberIds.Contains(memberId))
+            throw new InvalidOperationException("Thành viên chưa đăng ký tham dự sự kiện này.");
+
+        CheckedInMemberIds.Add(memberId);
     }
 }

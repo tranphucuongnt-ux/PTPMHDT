@@ -10,16 +10,26 @@ public class Club
     public required string Name { get; set; }
     public required string Description { get; set; }
 
-    // TODO (Nhiệm vụ 4): chuyển luật kiểm tra tên từ ClubManager.CreateClub vào đây.
-    // Tên rỗng/toàn khoảng trắng -> ArgumentException; dài hơn MaxNameLength -> ArgumentException.
+    // Luật kiểm tra tên câu lạc bộ
     public static Club Create(string name, string description)
     {
-        throw new NotImplementedException();
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Tên câu lạc bộ không được để trống.", nameof(name));
+
+        if (name.Trim().Length > MaxNameLength)
+            throw new ArgumentException($"Tên câu lạc bộ không được vượt quá {MaxNameLength} ký tự.", nameof(name));
+
+        return new Club
+        {
+            Id = Guid.NewGuid(),
+            Name = name.Trim(),
+            Description = description ?? string.Empty
+        };
     }
 
-    // TODO (Nhiệm vụ 4): trả về true khi số thành viên hiện tại còn nhỏ hơn MaxMembers.
+    // Trả về true khi số thành viên hiện tại còn nhỏ hơn MaxMembers
     public bool HasRoom(int currentMemberCount)
     {
-        throw new NotImplementedException();
+        return currentMemberCount < MaxMembers;
     }
 }
