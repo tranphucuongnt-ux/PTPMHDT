@@ -28,7 +28,6 @@ Cài công cụ nếu chưa có: `dotnet tool install --global dotnet-ef`.
 | 5. Dapper cho báo cáo (10đ) | câu SQL và `QueryAsync` | `DapperEventReportQuery.cs` |
 | 6. ProblemDetails và Serilog (15đ) | `GlobalExceptionHandler`, `AddProblemDetails`, cấu hình Serilog, log có cấu trúc | `GlobalExceptionHandler.cs`, `Program.cs`, `appsettings.json` |
 
-## Ghi chú thiết kế cần bạn trả lời trong README của repo nộp bài
 
 ## Ghi chú thiết kế cần bạn trả lời trong README của repo nộp bài
 
