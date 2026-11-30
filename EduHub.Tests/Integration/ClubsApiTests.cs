@@ -47,19 +47,47 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
 public class ClubsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    // factory.ClientWith(null)                  -> client chưa đăng nhập
-    // factory.ClientWith(factory.AdminToken)    -> client đã đăng nhập Admin (token lấy sẵn từ tài khoản mẫu)
-    // factory.ClientWith(factory.MemberToken)   -> client đã đăng nhập Member
+    [Fact]
+    public async Task GetClubs_WithToken_Returns200()
+    {
+        var client = factory.ClientWith(factory.MemberToken);
 
-    // TODO: GetClubs_WithToken_Returns200          -> GET /api/clubs (Member)   => 200 OK
-    [Fact(Skip = "TODO: viết test")]
-    public Task GetClubs_WithToken_Returns200() => Task.CompletedTask;
+        var res = await client.GetAsync("/api/clubs");
 
-    // TODO: PostClub_AsAdminWithValidBody_Returns201AndClub -> POST /api/clubs (Admin) => 201 Created + club mới
-    [Fact(Skip = "TODO: viết test")]
-    public Task PostClub_AsAdminWithValidBody_Returns201AndClub() => Task.CompletedTask;
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 
-    // TODO: GetClubById_WhenNotExists_Returns404   -> GET /api/clubs/{id} với Guid ngẫu nhiên => 404
-    [Fact(Skip = "TODO: viết test")]
-    public Task GetClubById_WhenNotExists_Returns404() => Task.CompletedTask;
+    [Fact]
+    public async Task PostClub_AsAdminWithValidBody_Returns201AndClub()
+    {
+        var client = factory.ClientWith(factory.AdminToken);
+        var request = new { name = "CLB Integration Test", description = "Mô tả CLB" };
+
+        var res = await client.PostAsJsonAsync("/api/clubs", request);
+
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+        res.Headers.Location.Should().NotBeNull();
+        var content = await res.Content.ReadAsStringAsync();
+        content.Should().Contain("CLB Integration Test");
+    }
+
+    [Fact]
+    public async Task GetClubById_WhenNotExists_Returns404()
+    {
+        var client = factory.ClientWith(factory.MemberToken);
+
+        var res = await client.GetAsync($"/api/clubs/{Guid.NewGuid()}");
+
+        res.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Healthz_Returns200()
+    {
+        var client = factory.ClientWith(null);
+
+        var res = await client.GetAsync("/healthz");
+
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 }
