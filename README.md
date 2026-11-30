@@ -1,5 +1,5 @@
+![CI](https://github.com/tranphucuongnt-ux/PTPMHDT/actions/workflows/ci.yml/badge.svg)
 # Ch06 — Testing, Docker và CI/CD (starter)
-
 Starter của Bài tập Ch06 — Testing, Docker và CI/CD: EduHub Production-Ready (HĐ1.3). Mã nguồn EduHub (kế thừa Ch05: JWT, Argon2id, Identity, QR check-in, cùng handler Club, Event, Registration) đã chạy được; bạn hoàn thiện các đoạn `TODO` bên dưới. Xem đề bài và rubric trong `de-bai.html`, `rubric.html`.
 
 ## Danh sách TODO
