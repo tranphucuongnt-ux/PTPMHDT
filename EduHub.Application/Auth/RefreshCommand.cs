@@ -13,18 +13,41 @@ public class RefreshCommandHandler(
 {
     public async Task<LoginResult> HandleAsync(RefreshCommand command, CancellationToken ct = default)
     {
-        // TODO 2.7: băm token nhận được (RefreshTokens.Hash) rồi tìm trong store; không thấy => UnauthorizedAccessException
-        // TODO 2.8: token ĐÃ BỊ THU HỒI mà vẫn được dùng lại => nghi bị đánh cắp:
-        //           store.RevokeAllAsync(userId, now) + SaveChangesAsync, rồi ném UnauthorizedAccessException
-        // TODO 2.9: token hết hạn => UnauthorizedAccessException
-        // TODO 2.10: tìm account theo stored.UserId; thu hồi token cũ (stored.Revoke(now));
-        //            phát cặp mới bằng LoginCommandHandler.IssueAsync(...)
-        throw new NotImplementedException();
+        if (string.IsNullOrWhiteSpace(command.RefreshToken))
+            throw new UnauthorizedAccessException("Refresh token không hợp lệ.");
+
+        var stored = await store.FindByHashAsync(RefreshTokens.Hash(command.RefreshToken), ct)
+            ?? throw new UnauthorizedAccessException("Refresh token không tồn tại.");
+
+        var now = clock.GetUtcNow().UtcDateTime;
+
+        if (stored.IsRevoked)
+        {
+            await store.RevokeAllAsync(stored.UserId, now, ct);
+            await store.SaveChangesAsync(ct);
+            throw new UnauthorizedAccessException("Refresh token đã bị thu hồi.");
+        }
+
+        if (stored.IsExpired(now))
+            throw new UnauthorizedAccessException("Refresh token đã hết hạn.");
+
+        var account = await accounts.FindByIdAsync(stored.UserId, ct)
+            ?? throw new UnauthorizedAccessException("Tài khoản không tồn tại.");
+
+        stored.Revoke(now);
+        return await LoginCommandHandler.IssueAsync(account, tokens, store, clock, ct);
     }
 
     public async Task LogoutAsync(RefreshCommand command, CancellationToken ct = default)
     {
-        // TODO 2.11: tìm token theo bản băm; có thì Revoke + SaveChanges; không có cũng KHÔNG báo lỗi
-        throw new NotImplementedException();
+        if (string.IsNullOrWhiteSpace(command.RefreshToken))
+            return;
+
+        var stored = await store.FindByHashAsync(RefreshTokens.Hash(command.RefreshToken), ct);
+        if (stored is null || stored.IsRevoked)
+            return;
+
+        stored.Revoke(clock.GetUtcNow().UtcDateTime);
+        await store.SaveChangesAsync(ct);
     }
 }

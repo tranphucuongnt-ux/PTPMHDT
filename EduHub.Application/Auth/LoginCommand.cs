@@ -30,11 +30,13 @@ public class LoginCommandHandler(
 {
     public async Task<LoginResult> HandleAsync(LoginCommand command, CancellationToken ct = default)
     {
-        // TODO 2.4: tìm account theo email (Trim + ToLowerInvariant)
-        // TODO 2.5: email không có HOẶC sai mật khẩu => ném UnauthorizedAccessException với CÙNG một thông điệp
-        //           (để kẻ tấn công không dò ra email nào tồn tại)
-        // TODO 2.6: gọi IssueAsync(...) để phát cặp access + refresh token
-        throw new NotImplementedException();
+        var email = command.Email.Trim().ToLowerInvariant();
+        var account = await accounts.FindByEmailAsync(email, ct);
+
+        if (account is null || !hasher.Verify(command.Password, account.PasswordHash))
+            throw new UnauthorizedAccessException("Email hoặc mật khẩu không đúng.");
+
+        return await IssueAsync(account, tokens, refreshTokens, clock, ct);
     }
 
     /// <summary>Phát cặp token: tạo refresh token, lưu BẢN BĂM, trả cả access token (đã viết sẵn).</summary>
