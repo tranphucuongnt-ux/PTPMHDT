@@ -1,29 +1,57 @@
+using EduHub.API.Middleware;
 using EduHub.Application.Clubs;
-using EduHub.Domain.Interfaces;
+using EduHub.Application.Events;
+using EduHub.Application.Registrations;
+using EduHub.Application.Reports;
+using EduHub.Domain.Abstractions;
+using EduHub.Infrastructure.Persistence;
+using EduHub.Infrastructure.Reports;
 using EduHub.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ── Đăng ký services (Dependency Injection) ──────────────────────────────
-// TODO 6a: đăng ký IClubRepository → InMemoryClubRepository (AddScoped)
-// TODO 6b: đăng ký IMemberRepository → InMemoryMemberRepository (AddScoped)
-// TODO 6c: đăng ký 4 handler: GetClubsQueryHandler, GetClubByIdQueryHandler,
-//          CreateClubCommandHandler, DeleteClubCommandHandler (AddScoped)
+builder.Host.UseSerilog((ctx, cfg) =>
+    cfg.ReadFrom.Configuration(ctx.Configuration).Enrich.FromLogContext());
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-// TODO 7: cấu hình Swagger — SwaggerDoc "v1" với Title = "EduHub API"
 builder.Services.AddSwaggerGen();
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+builder.Services.AddDbContext<EduHubDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+builder.Services.AddScoped<IClubRepository, EfClubRepository>();
+builder.Services.AddScoped<IEventRepository, EfEventRepository>();
+builder.Services.AddScoped<IRegistrationRepository, EfRegistrationRepository>();
+builder.Services.AddScoped<IEventReportQuery, DapperEventReportQuery>();
+builder.Services.AddScoped<ClubService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<GetEventsQueryHandler>();
+builder.Services.AddScoped<RegisterForEventCommandHandler>();
+builder.Services.AddScoped<GetEventRegistrationsQueryHandler>();
+builder.Services.AddScoped<CancelRegistrationCommandHandler>();
 
 var app = builder.Build();
 
-// ── Middleware pipeline ───────────────────────────────────────────────────
-if (app.Environment.IsDevelopment())
+if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<EduHubDbContext>();
+    await db.Database.MigrateAsync();
+    await db.SeedAsync();
 }
 
-app.MapControllers();
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
+app.UseSwagger();
+app.UseSwaggerUI();
+app.MapControllers();
 app.Run();
