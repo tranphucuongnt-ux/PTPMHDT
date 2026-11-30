@@ -15,12 +15,21 @@ public class CreateClubCommandHandler
         _repository = repository;
     }
 
-    public Task<Club> HandleAsync(CreateClubCommand command, CancellationToken ct = default)
+    public async Task<Club> HandleAsync(CreateClubCommand command, CancellationToken ct = default)
     {
         // TODO 4a: throw ArgumentException nếu Name rỗng hoặc toàn khoảng trắng
+        if (string.IsNullOrWhiteSpace(command.Name))
+            throw new ArgumentException("Name cannot be empty or whitespace.", nameof(command));
+
         // TODO 4b: throw ArgumentException nếu Name dài hơn MaxNameLength (50) ký tự
+        if (command.Name.Length > MaxNameLength)
+            throw new ArgumentException($"Name cannot exceed {MaxNameLength} characters.", nameof(command));
+
         // TODO 4c: tạo club bằng Club.Create(...), lưu bằng _repository.AddAsync(club, ct)
+        var club = Club.Create(command.Name, command.Description);
+        await _repository.AddAsync(club, ct);
+
         // TODO 4d: trả về club vừa tạo
-        throw new NotImplementedException();
+        return club;
     }
 }
