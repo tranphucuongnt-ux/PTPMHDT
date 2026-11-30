@@ -30,9 +30,15 @@ Cài công cụ nếu chưa có: `dotnet tool install --global dotnet-ef`.
 
 ## Ghi chú thiết kế cần bạn trả lời trong README của repo nộp bài
 
-1. Vì sao dự án này có `IEventRepository` nhưng không tạo `IMemberRepository` hay generic `IRepository<T>`?
-2. `IUnitOfWork` có cần thiết không khi `DbContext` đã là Unit of Work? Nêu một lý do giữ và một lý do bỏ.
+## Ghi chú thiết kế cần bạn trả lời trong README của repo nộp bài
 
-## Quy trình nộp bài
+1. **Vì sao dự án này có `IEventRepository` nhưng không tạo `IMemberRepository` hay generic `IRepository<T>`?**
+   - **Không tạo `IMemberRepository`:** Trong phạm vi bài toán hiện tại, `Member` không có các nghiệp vụ CRUD độc lập mà chỉ đóng vai trò dữ liệu tham chiếu phục vụ kiểm tra tồn tại (`MemberExistsAsync`) và ghép thông tin người đăng ký sự kiện (`GetByEventAsync`). Đặt các truy vấn này vào `IRegistrationRepository` giúp tránh tạo interface dư thừa (nguyên lý YAGNI).
+   - **Không dùng generic `IRepository<T>`:**
+     1. Mỗi Aggregate Root có nhu cầu truy vấn đặc thù (ví dụ `IEventRepository.SearchAsync` lọc theo `clubId`, `search` và sắp xếp theo `StartTime`; `IRegistrationRepository` cần đếm lượt đăng ký hợp lệ và join bảng `Members`). Dùng `IRepository<T>` chung chung sẽ không đáp ứng được hoặc buộc phải trả về `IQueryable<T>`, làm rò rỉ chi tiết truy vấn của EF Core lên tầng `Application`.
+     2. Bản thân `DbSet<T>` trong EF Core đã là một Generic Repository hoàn chỉnh; bọc thêm một lớp `IRepository<T>` bên ngoài chỉ làm tăng độ phức tạp mà không mang lại giá trị thực tế.
 
-Làm trên nhánh `feature/ch04-<mssv>`, mỗi tính năng một commit theo Conventional Commits (ví dụ `feat(db): add EF Core mappings and Init migration`), rồi mở Pull Request về `main`, mô tả đủ what, why, how to test.
+2. **`IUnitOfWork` có cần thiết không khi `DbContext` đã là Unit of Work? Nêu một lý do giữ và một lý do bỏ.**
+   - `IUnitOfWork` **không bắt buộc** trong mọi dự án vì `DbContext` của EF Core đã cài đặt sẵn mẫu Unit of Work (theo dõi thay đổi của các entity và lưu nguyên tử qua `SaveChangesAsync`).
+   - **Lý do giữ:** Đảm bảo nguyên tắc đảo ngược phụ thuộc (Dependency Inversion) của Clean Architecture và tăng khả năng kiểm thử đơn vị (Unit Test). Tầng `Application` chỉ phụ thuộc vào `IUnitOfWork` thuần C# mà không cần tham chiếu gói `Microsoft.EntityFrameworkCore`, giúp dễ dàng dùng `Moq` để kiểm tra `SaveChangesAsync` được gọi đúng số lần trong `RegisterForEventTests`.
+   - **Lý do bỏ:** Tránh lớp trừu tượng dư thừa (over-engineering). Nếu dự án xác định gắn chặt với EF Core, không có nhu cầu đổi ORM và ưu tiên kiểm thử tích hợp (Integration Test với database thật/Testcontainers) thay vì mock `DbContext`, việc gọi trực tiếp `DbContext.SaveChangesAsync()` sẽ giúp code ngắn gọn và ít file hơn.
