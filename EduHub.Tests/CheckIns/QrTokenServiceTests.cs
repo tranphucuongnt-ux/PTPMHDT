@@ -10,27 +10,54 @@ public class QrTokenServiceTests
 {
     private readonly ManualClock _clock = new(new DateTimeOffset(2026, 10, 12, 8, 0, 0, TimeSpan.Zero));
 
-    // Gợi ý tạo service: new QrTokenService(config, _clock) với config từ
-    // new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["QrSettings:Secret"] = "..." }).Build()
+    private QrTokenService CreateService()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["QrSettings:Secret"] = "EduHub-Test-QR-Secret-Key-At-Least-32-Bytes!"
+            })
+            .Build();
+        return new QrTokenService(config, _clock);
+    }
 
     [Fact]
     public void Validate_FreshToken_IsValidAndReturnsEventId()
     {
-        // TODO 6.7: Generate(eventId) rồi Validate => QrValidation.Valid và eventId khớp
-        throw new NotImplementedException();
+        var sut = CreateService();
+        var eventId = Guid.NewGuid();
+
+        var qr = sut.Generate(eventId);
+        var status = sut.Validate(qr.Payload, out var parsedEventId);
+
+        Assert.Equal(QrValidation.Valid, status);
+        Assert.Equal(eventId, parsedEventId);
     }
 
     [Fact]
     public void Validate_After15Minutes_IsExpired()
     {
-        // TODO 6.8: _clock.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1)) => QrValidation.Expired
-        throw new NotImplementedException();
+        var sut = CreateService();
+        var eventId = Guid.NewGuid();
+        var qr = sut.Generate(eventId);
+
+        _clock.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
+        var status = sut.Validate(qr.Payload, out _);
+
+        Assert.Equal(QrValidation.Expired, status);
     }
 
     [Fact]
     public void Validate_TamperedBody_IsInvalid()
     {
-        // TODO 6.9: ghép phần nội dung của QR này với chữ ký của QR khác => QrValidation.Invalid
-        throw new NotImplementedException();
+        var sut = CreateService();
+        var qr1 = sut.Generate(Guid.NewGuid());
+        var qr2 = sut.Generate(Guid.NewGuid());
+
+        var tampered = $"{qr1.Payload.Split('.')[0]}.{qr2.Payload.Split('.')[1]}";
+        var status = sut.Validate(tampered, out var parsedEventId);
+
+        Assert.Equal(QrValidation.Invalid, status);
+        Assert.Equal(Guid.Empty, parsedEventId);
     }
 }
