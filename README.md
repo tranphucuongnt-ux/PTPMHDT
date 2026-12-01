@@ -1,43 +1,50 @@
-# Ch03 — Clean Architecture + REST API: EduHub Skeleton
+# Bài tập Ch05 — Authentication và Security: JWT + QR Check-in (starter)
 
-Starter của Bài tập Ch03. Hoàn thành các đoạn `// TODO` (đánh số 1 đến 8), thêm 1 test mới, rồi nộp bằng Pull Request.
-Yêu cầu đầy đủ và thang điểm: xem `de-bai.html` và `rubric.html` trong thư mục cha.
+Đề bài đầy đủ: `../de-bai.html`. Rubric: `../rubric.html`. Đánh giá HĐ1.3 (Bài tập chương), CLO2, CLO4, CLO5, CLO7.
 
-## Cấu trúc
+## Chạy thử
 
+```bash
+cd 02_Projects/ch05/starter
+docker compose up -d postgres            # PostgreSQL 16, DB "eduhub", mật khẩu mặc định "secret"
+dotnet build                             # starter build được ngay
+dotnet user-secrets set "JwtSettings:Secret" "chuoi-ngau-nhien-it-nhat-32-ky-tu-abcdef" --project EduHub.API
+dotnet test                              # 9 test đỏ cho đến khi bạn làm xong các TODO 6.x
+dotnet run --project EduHub.API          # mở /swagger
 ```
-EduHub.Domain/          Entity + interface repository (không phụ thuộc lớp nào)
-EduHub.Application/     Handler của từng use case (phụ thuộc Domain)
-EduHub.Infrastructure/  Repository lưu trong bộ nhớ (phụ thuộc Application)
-EduHub.API/             Controller, Swagger, Program.cs (phụ thuộc Application + Infrastructure)
-EduHub.Tests/           Unit test lớp Application, mock repository bằng Moq
-```
+
+Có thể thay user-secrets bằng biến môi trường `JwtSettings__Secret` (xem `.env.example`).
+Không commit secret thật.
 
 ## Danh sách TODO
 
-| TODO | Tệp | Việc cần làm |
+Mỗi `// TODO x.y` trong mã nguồn thuộc một nhiệm vụ của đề bài. Tìm nhanh bằng cách tìm `TODO` trong thư mục.
+
+| Nhiệm vụ | TODO | Nằm ở |
 |---|---|---|
-| 1a–1e | `EduHub.Infrastructure/Repositories/InMemoryClubRepository.cs` | 5 phương thức của kho CLB |
-| 2 | `EduHub.Application/Clubs/GetClubsQuery.cs` | Handler lấy danh sách |
-| 3 | `EduHub.Application/Clubs/GetClubByIdQuery.cs` | Handler lấy theo Id |
-| 4a–4d | `EduHub.Application/Clubs/CreateClubCommand.cs` | Kiểm tra tên, tạo và lưu CLB |
-| 5 | `EduHub.Application/Clubs/DeleteClubCommand.cs` | Handler xoá |
-| 6a–6c | `EduHub.API/Program.cs` | Đăng ký DI |
-| 7 | `EduHub.API/Program.cs` | Cấu hình Swagger |
-| 8a–8i | `EduHub.API/Controllers/ClubsController.cs` | 4 endpoint và status code |
+| 1. Argon2id | 1.1 đến 1.6 | `EduHub.Infrastructure/Auth/Argon2PasswordHasher.cs` |
+| | 1.7, 1.8 | `EduHub.API/Program.cs` (đăng ký hasher cho ứng dụng và cho Identity) |
+| 2. JWT access + refresh | 2.1 đến 2.3 | `EduHub.Infrastructure/Auth/JwtTokenService.cs` |
+| | 2.4 đến 2.6 | `EduHub.Application/Auth/LoginCommand.cs` |
+| | 2.7 đến 2.11 | `EduHub.Application/Auth/RefreshCommand.cs` |
+| | 2.12, 2.13 | `EduHub.API/Controllers/AuthController.cs` |
+| | 2.14 | `EduHub.API/Program.cs` (cấu hình JwtBearer) |
+| 3. Identity, role, claim, Policy | 3.1 đến 3.3 | `EduHub.Infrastructure/Persistence/Repositories.cs` |
+| | 3.4, 3.5 | `EduHub.API/Security/Policies.cs` |
+| | 3.6 đến 3.9 | `ClubsController.cs`, `EventsController.cs` |
+| | 3.10, 3.11 | `EduHub.API/Program.cs` (Identity, AddAuthorization) |
+| 4. QR check-in | 4.1 đến 4.6 | `EduHub.Infrastructure/Auth/QrTokenService.cs` |
+| | 4.7 đến 4.11 | `EduHub.Application/CheckIns/CheckInService.cs` |
+| 5. CORS, HTTPS, secret | 5.1 đến 5.3 | `EduHub.API/Program.cs` |
+| 6. Test | 6.1 đến 6.9 | `EduHub.Tests/` |
 
-## Chạy
+## Đã viết sẵn (không cần sửa)
 
-```bash
-dotnet build EduHub.sln      # starter build được ngay (0 lỗi)
-dotnet test                  # ban đầu 4 test đỏ; làm xong TODO thì xanh
-dotnet run --project EduHub.API   # http://localhost:5000/swagger
-```
-
-Sau khi thêm test thứ 5 (lấy CLB theo Id, mock bằng Moq), `dotnet test` phải báo 5 passed.
-Không sửa 4 test có sẵn.
+- Entity `Club`, `Event`, `Registration`, `CheckIn`, `RefreshToken`; `IdentityDbContext`, seed 3 tài khoản mẫu
+- `RefreshTokens.Hash` (băm SHA-256 refresh token), `IssueAsync` (phát cặp token), `IdentityArgon2Hasher` (cầu nối Argon2id cho Identity)
+- Rate limiting cho đăng nhập và check-in, Swagger có nút Authorize
+- Lớp hỗ trợ test: `ManualClock` (đồng hồ giả), `InMemoryRefreshTokenStore`, `TestAccounts`
 
 ## Quy ước nộp bài
 
-- Làm trên nhánh riêng (ví dụ `feature/ch03-skeleton`), commit theo Conventional Commits: `feat(club): ...`, `test(club): ...`.
-- Tạo Pull Request về `main`, mô tả đủ what, why, how to test.
+Nhánh `ch05/<MSSV>`, commit theo Conventional Commits viết bằng tiếng Anh, mở Pull Request về `main` và tag giảng viên.
