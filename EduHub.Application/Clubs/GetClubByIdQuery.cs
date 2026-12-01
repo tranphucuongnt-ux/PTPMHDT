@@ -5,18 +5,9 @@ namespace EduHub.Application.Clubs;
 
 public record GetClubByIdQuery(Guid Id);
 
-public class GetClubByIdQueryHandler
+public class GetClubByIdQueryHandler(IClubRepository repo)
 {
-    private readonly IClubRepository _repository;
-
-    public GetClubByIdQueryHandler(IClubRepository repository)
-    {
-        _repository = repository;
-    }
-
+    /// <summary>Trả null nếu không có CLB (controller đổi thành 404).</summary>
     public Task<Club?> HandleAsync(GetClubByIdQuery query, CancellationToken ct = default)
-    {
-        // TODO 3: gọi _repository.GetByIdAsync; trả null nếu không có club
-        throw new NotImplementedException();
-    }
+        => repo.GetByIdAsync(query.Id, ct);
 }

@@ -1,43 +1,53 @@
-# Ch03 — Clean Architecture + REST API: EduHub Skeleton
-
-Starter của Bài tập Ch03. Hoàn thành các đoạn `// TODO` (đánh số 1 đến 8), thêm 1 test mới, rồi nộp bằng Pull Request.
-Yêu cầu đầy đủ và thang điểm: xem `de-bai.html` và `rubric.html` trong thư mục cha.
-
-## Cấu trúc
-
-```
-EduHub.Domain/          Entity + interface repository (không phụ thuộc lớp nào)
-EduHub.Application/     Handler của từng use case (phụ thuộc Domain)
-EduHub.Infrastructure/  Repository lưu trong bộ nhớ (phụ thuộc Application)
-EduHub.API/             Controller, Swagger, Program.cs (phụ thuộc Application + Infrastructure)
-EduHub.Tests/           Unit test lớp Application, mock repository bằng Moq
-```
+![CI](https://github.com/tranphucuongnt-ux/PTPMHDT/actions/workflows/ci.yml/badge.svg)
+# Ch06 — Testing, Docker và CI/CD (starter)
+Starter của Bài tập Ch06 — Testing, Docker và CI/CD: EduHub Production-Ready (HĐ1.3). Mã nguồn EduHub (kế thừa Ch05: JWT, Argon2id, Identity, QR check-in, cùng handler Club, Event, Registration) đã chạy được; bạn hoàn thiện các đoạn `TODO` bên dưới. Xem đề bài và rubric trong `de-bai.html`, `rubric.html`.
 
 ## Danh sách TODO
 
-| TODO | Tệp | Việc cần làm |
-|---|---|---|
-| 1a–1e | `EduHub.Infrastructure/Repositories/InMemoryClubRepository.cs` | 5 phương thức của kho CLB |
-| 2 | `EduHub.Application/Clubs/GetClubsQuery.cs` | Handler lấy danh sách |
-| 3 | `EduHub.Application/Clubs/GetClubByIdQuery.cs` | Handler lấy theo Id |
-| 4a–4d | `EduHub.Application/Clubs/CreateClubCommand.cs` | Kiểm tra tên, tạo và lưu CLB |
-| 5 | `EduHub.Application/Clubs/DeleteClubCommand.cs` | Handler xoá |
-| 6a–6c | `EduHub.API/Program.cs` | Đăng ký DI |
-| 7 | `EduHub.API/Program.cs` | Cấu hình Swagger |
-| 8a–8i | `EduHub.API/Controllers/ClubsController.cs` | 4 endpoint và status code |
+### Nhiệm vụ 1 — Unit test (`EduHub.Tests`, coverage từ 50%)
 
-## Chạy
+- [ ] `Clubs/CreateClubCommandTests.cs`
+- [ ] `Events/CreateEventCommandTests.cs`
+- [ ] `Events/CheckInTests.cs`
+- [ ] `Registrations/RegisterForEventTests.cs`
+- Test mẫu: `Clubs/GetClubsQueryTests.cs`. Xóa `Skip = ...` khi đã viết xong từng test.
+- Các test của Ch05 (`Auth/`, `CheckIns/`) đã xanh sẵn, không cần sửa.
+
+### Nhiệm vụ 2 — Integration test
+
+- [ ] `Integration/ClubsApiTests.cs`: GET /api/clubs (200), POST /api/clubs (201), GET /api/clubs/{id} không tồn tại (404). API yêu cầu đăng nhập: dùng `factory.ClientWith(factory.AdminToken)` (đã có sẵn trong `ApiFactory`)
+
+### Nhiệm vụ 3 — Dockerfile
+
+- [ ] `EduHub.API/Dockerfile`: chuyển thành multi-stage (sdk Alpine rồi aspnet Alpine)
+
+### Nhiệm vụ 4 — Docker Compose
+
+- [ ] `docker-compose.yml`: đọc biến từ `.env`, thêm healthcheck cho `api` và `postgres`
+
+### Nhiệm vụ 5 — GitHub Actions
+
+- [ ] `.github/workflows/ci.yml`: thêm job `push-image` (build → test → push image)
+- [ ] Thêm huy hiệu CI vào README của repo bạn
+
+## Lệnh thường dùng
 
 ```bash
-dotnet build EduHub.sln      # starter build được ngay (0 lỗi)
-dotnet test                  # ban đầu 4 test đỏ; làm xong TODO thì xanh
-dotnet run --project EduHub.API   # http://localhost:5000/swagger
+# Test + coverage
+dotnet test EduHub.sln --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+# Báo cáo HTML (cần cài reportgenerator)
+dotnet tool install -g dotnet-reportgenerator-globaltool
+reportgenerator -reports:"./coverage/**/coverage.cobertura.xml" -targetdir:"./coverage/html" -reporttypes:Html
+
+# Docker
+docker build -f EduHub.API/Dockerfile -t eduhub-api .
+# .env.example có DB_PASSWORD và JwtSettings__Secret (khoá JWT >= 32 ký tự)
+cp .env.example .env
+docker compose up -d --build
+curl http://localhost:8080/healthz
 ```
 
-Sau khi thêm test thứ 5 (lấy CLB theo Id, mock bằng Moq), `dotnet test` phải báo 5 passed.
-Không sửa 4 test có sẵn.
+## Nộp bài
 
-## Quy ước nộp bài
-
-- Làm trên nhánh riêng (ví dụ `feature/ch03-skeleton`), commit theo Conventional Commits: `feat(club): ...`, `test(club): ...`.
-- Tạo Pull Request về `main`, mô tả đủ what, why, how to test.
+Làm trên nhánh riêng, commit theo Conventional Commits, mở Pull Request về `main` với mô tả what, why, how to test.

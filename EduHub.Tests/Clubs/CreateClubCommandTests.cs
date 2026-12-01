@@ -1,69 +1,37 @@
+using System.ComponentModel.DataAnnotations;
 using EduHub.Application.Clubs;
 using EduHub.Domain.Entities;
 using EduHub.Domain.Interfaces;
 using Moq;
+using Xunit;
 
 namespace EduHub.Tests.Clubs;
 
 public class CreateClubCommandTests
 {
     [Fact]
-    public async Task CreateClub_WithValidName_ReturnsCreatedClub()
+    public async Task CreateClub_WithValidName_SavesAndReturnsClub()
     {
-        // Arrange
-        var mockRepo = new Mock<IClubRepository>();
-        var handler = new CreateClubCommandHandler(mockRepo.Object);
-        var command = new CreateClubCommand("Tech Club", "Câu lạc bộ công nghệ");
+        var repo = new Mock<IClubRepository>();
+        var handler = new CreateClubCommandHandler(repo.Object);
+        var command = new CreateClubCommand("  CLB Lập trình  ", "CLB công nghệ thông tin");
 
-        // Act
-        var result = await handler.HandleAsync(command);
+        var club = await handler.HandleAsync(command);
 
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal("Tech Club", result.Name);
-        mockRepo.Verify(r => r.AddAsync(It.IsAny<Club>(), default), Times.Once);
+        Assert.Equal("CLB Lập trình", club.Name);
+        repo.Verify(r => r.AddAsync(club, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task CreateClub_WithEmptyName_ThrowsException()
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateClub_WhenNameEmpty_ThrowsValidationException(string emptyName)
     {
-        // Arrange
-        var mockRepo = new Mock<IClubRepository>();
-        var handler = new CreateClubCommandHandler(mockRepo.Object);
-        var command = new CreateClubCommand("", "Description");
+        var repo = new Mock<IClubRepository>();
+        var handler = new CreateClubCommandHandler(repo.Object);
+        var command = new CreateClubCommand(emptyName, "Mô tả");
 
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(command));
-        mockRepo.Verify(r => r.AddAsync(It.IsAny<Club>(), default), Times.Never);
-    }
-
-    [Fact]
-    public async Task CreateClub_WithNameLongerThan50Chars_ThrowsException()
-    {
-        var mockRepo = new Mock<IClubRepository>();
-        var handler = new CreateClubCommandHandler(mockRepo.Object);
-        var command = new CreateClubCommand(new string('A', 51), "Description");
-
-        await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(command));
-    }
-}
-
-public class GetClubsQueryTests
-{
-    [Fact]
-    public async Task GetClubs_WhenEmpty_ReturnsEmptyList()
-    {
-        // Arrange
-        var mockRepo = new Mock<IClubRepository>();
-        mockRepo.Setup(r => r.GetAllAsync(default))
-                .ReturnsAsync(Enumerable.Empty<Club>());
-        var handler = new GetClubsQueryHandler(mockRepo.Object);
-
-        // Act
-        var result = await handler.HandleAsync(new GetClubsQuery());
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Empty(result);
+        await Assert.ThrowsAsync<ValidationException>(() => handler.HandleAsync(command));
+        repo.Verify(r => r.AddAsync(It.IsAny<Club>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }
